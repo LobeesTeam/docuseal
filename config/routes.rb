@@ -27,6 +27,7 @@ Rails.application.routes.draw do
     resource :user, only: %i[show]
     resources :submitter_form_views, only: %i[create]
     resources :submitters, only: %i[index show update]
+    post 'submissions/pdf', to: 'submissions_pdf#pdf', as: :submissions_pdf # Lobees
     resources :submissions, only: %i[index show create update destroy] do
       resources :documents, only: %i[index], controller: 'submission_documents'
       collection do

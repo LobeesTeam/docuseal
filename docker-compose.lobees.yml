@@ -1,0 +1,42 @@
+# Lobees: compose SOLO para probar la copia en un equipo local.
+# No es para servidores: ni contraseñas reales ni HTTPS.
+#
+#   docker build -t lobees/docuseal:3.4.0-lobees .
+#   docker compose -f docker-compose.lobees.yml up -d
+#   abrir http://localhost:3300/setup
+#
+# SECRET_KEY_BASE no se pasa: DocuSeal lo genera la primera vez en
+# /data/docuseal/docuseal.env (volumen docuseal_data).
+services:
+  app:
+    image: lobees/docuseal:3.4.0-lobees
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - 3300:3000
+    volumes:
+      - docuseal_data:/data/docuseal
+    environment:
+      - DATABASE_URL=postgresql://docuseal:pruebas-local@postgres:5432/docuseal
+      - APP_URL=http://localhost:3300
+    extra_hosts:
+      - host.docker.internal:host-gateway
+
+  postgres:
+    image: postgres:18
+    volumes:
+      - pg_data:/var/lib/postgresql/18/docker
+    environment:
+      POSTGRES_USER: docuseal
+      POSTGRES_PASSWORD: pruebas-local
+      POSTGRES_DB: docuseal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docuseal"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  docuseal_data:
+  pg_data:
