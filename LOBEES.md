@@ -60,6 +60,12 @@ metadata, values, external_id, completed, message, …}]` (lo mismo que
 alto de la página, con `y` medida desde arriba; `page` empieza en **1**.
 Internamente DocuSeal guarda `page` desde 0 (se resta 1 al guardar).
 
+**`type: "datenow"`** (en tags y en `fields`, como Pro): la edición abierta no
+tiene ese tipo; se guarda como `date` de solo lectura con valor `{{date}}`, que
+DocuSeal cambia por la fecha de firma al completar. Formato: el de
+`preferences: {format: "DD/MM/YYYY"}` si se manda; si no, según el idioma de la
+cuenta (en inglés de EE. UU., `MM/DD/YYYY`; en los demás, `DD/MM/YYYY`).
+
 **Text tags:** `{{Nombre;atributo=valor;…}}`. Atributos leídos: `type`
 (`text` por defecto; `signature`, `initials`, `date`, `datenow`, `checkbox`,
 `select`, `radio`, `multiple`, `image`, `file`, `number`, `phone`, `stamp`…),
@@ -94,6 +100,14 @@ y abrir `http://localhost:3300/setup` (crear la cuenta) y Ajustes › API
 (token). La imagen no se publica desde los portátiles: la construye y
 despliega IASERVER.
 
+### HTTPS delante: obligatorio para `require_email_2fa`
+
+La imagen va en modo producción y marca `secure` la cookie que recuerda que el
+firmante ya metió el código. Si DocuSeal recibe la petición como HTTP, Rails no
+la escribe y el firmante vuelve una y otra vez a «Enviar código de
+verificación». Detrás de un proxy (Traefik, Caddy, nginx) este tiene que
+mandar `X-Forwarded-Proto: https`. Comprobado en local el 27/11/2026.
+
 ### Variables de entorno en un servidor
 
 | Variable | Para |
@@ -118,7 +132,7 @@ docker run --rm --network docuseal-lobees_default -u root -e RAILS_ENV=test -e B
 ```
 
 (`-p docuseal-lobees` al levantar el compose para que la red se llame así.)
-Resultado el 27/11/2026: 4 ejemplos, 0 fallos.
+Resultado el 27/11/2026: 5 ejemplos, 0 fallos.
 
 ## Actualizar a una versión nueva de DocuSeal
 

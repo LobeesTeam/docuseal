@@ -179,6 +179,8 @@ module Api
         next unless f.respond_to?(:key?)
 
         type = f[:type].presence || 'text'
+        datenow = type == 'datenow'
+        type = 'date' if datenow
         submitter_uuid = roles.find { |name, _| name.casecmp?(f[:role].to_s) }&.last || default_uuid
 
         field = {
@@ -196,6 +198,12 @@ module Api
         field['description'] = f[:description] if f[:description].present?
         field['default_value'] = f[:default_value] if f[:default_value].present?
         field['validation'] = f[:validation].to_unsafe_h if f[:validation].respond_to?(:to_unsafe_h)
+
+        # datenow (Pro): fecha de firma, rellenada sola y de solo lectura.
+        if datenow
+          field['readonly'] = true
+          field['default_value'] = '{{date}}'
+        end
 
         if type.in?(SELECT_TYPES)
           field['options'] = Array.wrap(f[:options]).map { |value| { 'value' => value.to_s, 'uuid' => SecureRandom.uuid } }

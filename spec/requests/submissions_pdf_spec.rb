@@ -63,6 +63,26 @@ describe 'Submission from PDF API' do
     expect(area.slice('x', 'y', 'w', 'h', 'page')).to eq('x' => 0.1, 'y' => 0.8, 'w' => 0.3, 'h' => 0.05, 'page' => 0)
   end
 
+  it 'turns datenow fields into read-only signing dates' do
+    post '/api/submissions/pdf', headers:, params: {
+      send_email: false,
+      documents: [{
+        name: 'fecha',
+        file: build_pdf(['Documento']),
+        fields: [{ name: 'Firma', type: 'signature', areas: [{ x: 0.1, y: 0.7, w: 0.3, h: 0.05, page: 1 }] },
+                 { name: 'Fecha', type: 'datenow', areas: [{ x: 0.5, y: 0.7, w: 0.2, h: 0.03, page: 1 }] }]
+      }],
+      submitters: [{ email: 'firmante@example.com' }]
+    }.to_json
+
+    expect(response).to have_http_status(:ok)
+
+    date = Submission.find(response.parsed_body['id']).template.fields.find { |f| f['name'] == 'Fecha' }
+
+    expect(date.slice('type', 'readonly', 'default_value')).to eq('type' => 'date', 'readonly' => true,
+                                                                  'default_value' => '{{date}}')
+  end
+
   it 'returns 422 when the documents do not contain fields' do
     expect do
       post '/api/submissions/pdf', headers:, params: {
